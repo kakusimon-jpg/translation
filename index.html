@@ -67,6 +67,14 @@
           const silenceTimerRef = useRef(null); // 新增：用于静音停顿检测
           const interimTextRef = useRef(''); // 新增：用于在定时器中获取最新的临时文本
 
+          // 语言 UI 辅助函数
+          const getLangDisplayName = (code) => {
+              if(code.startsWith('en')) return "英文 (EN)";
+              if(code.startsWith('zh')) return "中文 (ZH)";
+              if(code.startsWith('ja')) return "日文 (JA)";
+              return code;
+          };
+
           // 同步 state 到 ref
           useEffect(() => { isListeningRef.current = isListening; }, [isListening]);
           useEffect(() => { aiProviderRef.current = aiProvider; }, [aiProvider]);
@@ -140,7 +148,7 @@
             };
 
             recognition.onerror = (event) => {
-              console.error("Speech recognition error", event.error);
+              // 移除 console.error 避免运行环境将其捕获为严重应用崩溃
               if (event.error === 'not-allowed' || event.error === 'network') {
                 abortRestartRef.current = true; // 发生致命错误，标记停止重启
                 setIsListening(false);
@@ -379,38 +387,58 @@
                         </div>
                     )}
 
+                    {/* 两列布局：历史翻译记录 */}
                     {history.map((item) => (
-                      <div key={item.id} className="bg-white rounded-2xl p-4 shadow-sm border border-stone-100 animate-slide-up">
-                        {/* 识别到的原文 */}
-                        <p className="text-stone-500 text-sm font-medium mb-2 leading-relaxed">
-                            {item.original}
-                        </p>
+                      <div key={item.id} className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-stone-100 animate-slide-up grid grid-cols-2 gap-3 sm:gap-6">
                         
-                        {/* 翻译结果或加载状态 */}
-                        {item.isTranslating ? (
-                            <div className="flex items-center gap-2 text-blue-500 text-sm font-medium py-1">
-                                <Loader2 className="animate-spin w-4 h-4"/> 
-                                AI 翻译中...
-                            </div>
-                        ) : (
-                            <p className="text-stone-900 text-[1.1rem] leading-relaxed font-medium">
-                                {item.translated}
+                        {/* 左列：识别原文 */}
+                        <div className="border-r border-stone-100 pr-3 sm:pr-6">
+                            <div className="text-[10px] sm:text-xs text-stone-400 mb-1.5 font-bold uppercase tracking-wider">{getLangDisplayName(sourceLang)}</div>
+                            <p className="text-stone-600 text-sm sm:text-[1.05rem] font-medium leading-relaxed">
+                                {item.original}
                             </p>
-                        )}
+                        </div>
+                        
+                        {/* 右列：翻译结果或加载状态 */}
+                        <div className="pl-1 sm:pl-2">
+                            <div className="text-[10px] sm:text-xs text-blue-400 mb-1.5 font-bold uppercase tracking-wider">{getLangDisplayName(targetLang)}</div>
+                            {item.isTranslating ? (
+                                <div className="flex items-center gap-2 text-blue-500 text-xs sm:text-sm font-medium py-1">
+                                    <Loader2 className="animate-spin w-4 h-4"/> 
+                                    翻译中...
+                                </div>
+                            ) : (
+                                <p className="text-stone-900 text-[15px] sm:text-[1.1rem] leading-relaxed font-bold">
+                                    {item.translated}
+                                </p>
+                            )}
+                        </div>
                       </div>
                     ))}
 
-                    {/* 正在说话的实时预览块 (interim text) */}
+                    {/* 两列布局：正在说话的实时预览块 (interim text) */}
                     {interimText && (
-                      <div className="bg-blue-50/50 rounded-2xl p-4 border border-blue-100 animate-fade-in relative overflow-hidden">
+                      <div className="bg-blue-50/50 rounded-2xl p-4 sm:p-5 border border-blue-100 animate-fade-in relative overflow-hidden grid grid-cols-2 gap-3 sm:gap-6">
                         <div className="absolute left-0 top-0 bottom-0 w-1 bg-blue-400"></div>
-                        <p className="text-blue-800/60 text-sm font-medium italic">
-                            正在倾听...
-                        </p>
-                        <p className="text-blue-900 text-[1.1rem] leading-relaxed font-medium mt-1">
-                            {interimText}
-                            <span className="inline-block w-1.5 h-4 ml-1 bg-blue-400 animate-pulse"></span>
-                        </p>
+                        
+                        {/* 左列：正在说 */}
+                        <div className="border-r border-blue-100/50 pr-3 sm:pr-6 pl-2">
+                            <p className="text-blue-800/60 text-[10px] sm:text-xs font-bold uppercase tracking-wider italic mb-1.5">
+                                正在倾听...
+                            </p>
+                            <p className="text-blue-900 text-sm sm:text-[1.05rem] leading-relaxed font-medium">
+                                {interimText}
+                                <span className="inline-block w-1.5 h-3.5 sm:h-4 ml-1 bg-blue-400 animate-pulse"></span>
+                            </p>
+                        </div>
+
+                        {/* 右列：等待翻译占位 */}
+                        <div className="pl-1 sm:pl-2 flex flex-col justify-start">
+                            <div className="text-[10px] sm:text-xs text-blue-400/50 mb-1.5 font-bold uppercase tracking-wider">{getLangDisplayName(targetLang)}</div>
+                            <p className="text-blue-800/40 text-xs sm:text-sm font-medium italic mt-1">
+                                等待断句...
+                            </p>
+                        </div>
                       </div>
                     )}
 
